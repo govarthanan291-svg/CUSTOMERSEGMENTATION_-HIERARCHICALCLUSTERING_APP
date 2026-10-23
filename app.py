@@ -694,6 +694,7 @@ with tabs[4]:
         pca2_range = scatter_df['PCA2'].max() - scatter_df['PCA2'].min()
 
         for cid, color, name in [(0,"#8b5cf6","💳 Transactors"),(1,"#06b6d4","😐 Moderate"),(2,"#f59e0b","💵 Cash Advancers")]:
+            st.write(scatter_df.columns.tolist())
             sub = scatter_df[scatter_df['CLUSTER']==cid]
             pca1_c = sub['PCA1'].mean(); pca2_c = sub['PCA2'].mean()
             std1 = sub['PCA1'].std(); std2 = sub['PCA2'].std()
