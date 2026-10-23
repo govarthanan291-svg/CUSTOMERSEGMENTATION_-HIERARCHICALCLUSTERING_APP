@@ -329,7 +329,7 @@ with tabs[1]:
     st.markdown('<div class="sh">🗃️ Raw Dataset Preview</div>', unsafe_allow_html=True)
     show_cols = [c for c in df.columns if c not in ['PCA1','PCA2','CLUSTER']]
     with st.expander("View first 20 rows of the original dataset"):
-        st.dataframe(df[show_cols].head(20), use_container_width=True)
+        st.dataframe(df[show_cols].head(20), width='stretch')
 
     st.markdown('<div class="sh">📐 Feature Descriptions & Statistics</div>', unsafe_allow_html=True)
     feat_info = {
@@ -361,7 +361,7 @@ with tabs[1]:
             row["Max"]   = df_stats[feat]["max"]
         feat_rows.append(row)
     feat_df = pd.DataFrame(feat_rows)
-    st.dataframe(feat_df, use_container_width=True, hide_index=True)
+    st.dataframe(feat_df, width='stretch', hide_index=True)
 
     st.markdown('<div class="sh">🔍 Missing Value Analysis</div>', unsafe_allow_html=True)
     c1c, c2c = st.columns(2)
@@ -686,15 +686,21 @@ with tabs[4]:
         </div>
         """, unsafe_allow_html=True)
     with c2c:
-        # Sample 500 points per cluster for display
-        scatter_df = df.groupby('CLUSTER', group_keys=False).apply(lambda x: x.sample(min(500, len(x)), random_state=42))
+        # Sample up to 500 points per cluster for display.
+        # NOTE: pandas 3.x drops the grouping column in groupby().apply(),
+        # so we sample each cluster separately and concat instead.
+        scatter_df = pd.concat([
+            df[df['CLUSTER'] == cid].sample(
+                min(500, int((df['CLUSTER'] == cid).sum())), random_state=42
+            )
+            for cid in sorted(df['CLUSTER'].unique())
+        ])
         st.markdown('<div class="card"><b>PCA Cluster Distribution (sampled)</b><br><br>', unsafe_allow_html=True)
 
         pca1_range = scatter_df['PCA1'].max() - scatter_df['PCA1'].min()
         pca2_range = scatter_df['PCA2'].max() - scatter_df['PCA2'].min()
 
         for cid, color, name in [(0,"#8b5cf6","💳 Transactors"),(1,"#06b6d4","😐 Moderate"),(2,"#f59e0b","💵 Cash Advancers")]:
-            st.write(scatter_df.columns.tolist())
             sub = scatter_df[scatter_df['CLUSTER']==cid]
             pca1_c = sub['PCA1'].mean(); pca2_c = sub['PCA2'].mean()
             std1 = sub['PCA1'].std(); std2 = sub['PCA2'].std()
@@ -739,7 +745,7 @@ with tabs[4]:
         for col in stat_cols:
             row[col] = round(sub[col].mean(), 2)
         rows.append(row)
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width='stretch', hide_index=True)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # TAB 6 — CLASSIFY CUSTOMER
@@ -781,7 +787,7 @@ with tabs[5]:
         in_tenure    = st.selectbox("Tenure (months)", [6,7,8,9,10,11,12], index=6)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    classify_btn = st.button("💳 Classify This Customer", use_container_width=True)
+    classify_btn = st.button("💳 Classify This Customer", width='stretch')
 
     if classify_btn:
         input_vals = [[
@@ -855,7 +861,7 @@ with tabs[5]:
                 f"{cname} Avg": round(seg_avg,2), "Overall Avg": round(overall,2),
                 "vs Segment": f"{'▲' if vs_seg>0 else '▼'} {abs(vs_seg):.1f}%"
             })
-        st.dataframe(pd.DataFrame(rows_cmp), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows_cmp), width='stretch', hide_index=True)
 
         st.markdown(f"""
         <div class="disc">
